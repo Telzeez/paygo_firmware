@@ -18,8 +18,10 @@ class PayGoApp {
   void loop();
 
  private:
-  static void fetchTaskEntry(void* parameter);
-  void fetchTask();
+  static void heartbeatTaskEntry(void* parameter);
+  void heartbeatTask();
+  static void balanceTaskEntry(void* parameter);
+  void balanceTask();
   bool syncInitialBalance();
   void sendHeartbeat();
   void pushBalance();
