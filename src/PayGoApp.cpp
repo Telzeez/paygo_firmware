@@ -80,10 +80,15 @@ void PayGoApp::setup() {
   panel_.render(meterData_, availableEnergyKwh(), meterValid_, backendOnline(), assignmentState_);
   lastStorageAt_ = millis();
 
-  const BaseType_t taskCreated = xTaskCreatePinnedToCore(
-      fetchTaskEntry, "fetch", 12288, this, 1, nullptr, 0);
-  if (taskCreated != pdPASS) {
-    Serial.println("Could not start the network synchronization task.");
+  const BaseType_t heartbeatTaskCreated = xTaskCreatePinnedToCore(
+      heartbeatTaskEntry, "heartbeat", 8192, this, 1, nullptr, 0);
+  const BaseType_t balanceTaskCreated = xTaskCreatePinnedToCore(
+      balanceTaskEntry, "balance", 8192, this, 1, nullptr, 1);
+  if (heartbeatTaskCreated != pdPASS) {
+    Serial.println("Could not start the heartbeat task.");
+  }
+  if (balanceTaskCreated != pdPASS) {
+    Serial.println("Could not start the balance synchronization task.");
   }
 }
 
@@ -148,20 +153,39 @@ void PayGoApp::loop() {
   buzzer_.update(availableEnergyKwh(), now);
 }
 
-void PayGoApp::fetchTaskEntry(void* parameter) {
-  static_cast<PayGoApp*>(parameter)->fetchTask();
+void PayGoApp::heartbeatTaskEntry(void* parameter) {
+  static_cast<PayGoApp*>(parameter)->heartbeatTask();
 }
 
-void PayGoApp::fetchTask() {
+void PayGoApp::heartbeatTask() {
+  TickType_t lastWakeTime = xTaskGetTickCount();
+  const TickType_t interval = pdMS_TO_TICKS(AppConfig::HEARTBEAT_INTERVAL_MS);
+
   for (;;) {
     if (api_.isConnected()) {
       sendHeartbeat();
-      pushBalance();
     } else {
       Serial.println("WiFi disconnected. Reconnecting...");
       api_.reconnectWifi();
     }
-    vTaskDelay(pdMS_TO_TICKS(AppConfig::FETCH_INTERVAL_MS));
+    // Absolute scheduling prevents request duration from being added to every interval.
+    vTaskDelayUntil(&lastWakeTime, interval);
+  }
+}
+
+void PayGoApp::balanceTaskEntry(void* parameter) {
+  static_cast<PayGoApp*>(parameter)->balanceTask();
+}
+
+void PayGoApp::balanceTask() {
+  TickType_t lastWakeTime = xTaskGetTickCount();
+  const TickType_t interval = pdMS_TO_TICKS(AppConfig::BALANCE_PUSH_INTERVAL_MS);
+
+  for (;;) {
+    if (api_.isConnected()) {
+      pushBalance();
+    }
+    vTaskDelayUntil(&lastWakeTime, interval);
   }
 }
 
