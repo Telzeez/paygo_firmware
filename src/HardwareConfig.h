@@ -24,7 +24,8 @@ constexpr float VOLTAGE_CALIBRATION = 1.0f;
 }  // namespace HardwareConfig
 
 namespace AppConfig {
-constexpr uint32_t FETCH_INTERVAL_MS = 2000;
+constexpr uint32_t HEARTBEAT_INTERVAL_MS = 3000;
+constexpr uint32_t BALANCE_PUSH_INTERVAL_MS = 15000;
 constexpr uint32_t METER_READ_INTERVAL_MS = 1000;
 constexpr uint32_t STORAGE_INTERVAL_MS = 30000;
 constexpr uint32_t DISPLAY_PAGE_INTERVAL_MS = 3000;
